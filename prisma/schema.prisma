@@ -1,0 +1,196 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Enums 
+enum Role {
+  ADMIN
+  SUPPORT
+  VIEWER
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+  PAYMENT_FAILED
+}
+
+enum PaymentStatus {
+  PENDING
+  CAPTURED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  UPI
+  CARD
+  NETBANKING
+}
+
+enum LogLevel {
+  INFO
+  WARN
+  ERROR
+}
+
+enum WorkflowStatus {
+  PLANNED
+  AWAITING_CLARIFICATION
+  AWAITING_APPROVAL
+  RUNNING
+  COMPLETED
+  FAILED
+  ROLLED_BACK
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  role      Role
+  createdAt DateTime @default(now())
+}
+
+model Product {
+  id         String      @id @default(cuid())
+  sku        String      @unique
+  name       String
+  category   String
+  pricePaise Int
+  stock      Int
+  rating     Float
+  specs      Json
+  createdAt  DateTime    @default(now())
+  orderItems OrderItem[]
+
+  @@index([category])
+}
+
+model Order {
+  id           String      @id @default(cuid())
+  number       String      @unique
+  customerName String
+  status       OrderStatus
+  totalPaise   Int
+  createdAt    DateTime
+  items        OrderItem[]
+  payment      Payment?
+
+  @@index([createdAt])
+  @@index([status])
+}
+
+model OrderItem {
+  id             String  @id @default(cuid())
+  orderId        String
+  productId      String
+  quantity       Int
+  unitPricePaise Int
+  order          Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product        Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  reference     String        @unique
+  orderId       String        @unique
+  amountPaise   Int
+  refundedPaise Int           @default(0)
+  status        PaymentStatus
+  method        PaymentMethod
+  // Local record
+  failureCode   String?
+  failureReason String?
+  createdAt     DateTime
+  order         Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  logs          GatewayLog[]
+
+  @@index([status])
+}
+
+model GatewayLog {
+  id        String   @id @default(cuid())
+  paymentId String
+  level     LogLevel
+  code      String?
+  message   String
+  createdAt DateTime
+  payment   Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId, createdAt])
+}
+
+model Report {
+  id        String   @id @default(cuid())
+  title     String
+  rangeFrom DateTime
+  rangeTo   DateTime
+  data      Json
+  createdAt DateTime @default(now())
+}
+
+// Engine tables 
+model Workflow {
+  id        String         @id @default(cuid())
+  intent    String
+  status    WorkflowStatus
+  plan      Json
+  actorId   String?
+  actorRole Role
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  approvals Approval[]
+}
+
+model Approval {
+  id              String         @id @default(cuid())
+  workflowId      String
+  stepIndex       Int
+  action          String
+  status          ApprovalStatus @default(PENDING)
+  requestedByRole Role
+  decidedBy       String?
+  createdAt       DateTime       @default(now())
+  decidedAt       DateTime?
+  workflow        Workflow       @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@index([workflowId])
+}
+
+// Append-only: Only the engine/audit performs inserts; updates/deletes are never allowed.
+model AuditEvent {
+  id         String   @id @default(cuid())
+  workflowId String?
+  type       String
+  actorId    String?
+  actorRole  Role
+  payload    Json
+  createdAt  DateTime @default(now())
+
+  @@index([workflowId])
+  @@index([createdAt])
+}
+
+// Small key-value flags like chaos mode (in-memory state doesn't work on serverless)
+model Setting {
+  key   String @id
+  value Json
+}
