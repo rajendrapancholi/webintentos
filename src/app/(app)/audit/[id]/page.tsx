@@ -19,7 +19,6 @@ import { formatDateTime } from '@/lib/format';
 import { getWorkflow } from '@/services/workflows.service';
 
 export const metadata: Metadata = { title: 'Audit trail' };
-export const dynamic = 'force-dynamic';
 
 export default async function AuditDetailPage({
   params,

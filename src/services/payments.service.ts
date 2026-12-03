@@ -22,8 +22,16 @@ export async function listPayments(filter: { status?: PaymentStatus } = {}) {
 
 // Accepts either "PAY-1042" (reference) or internal ID
 export async function getPayment(refOrId: string) {
+  const normalized = refOrId.trim();
+  const upperRef = normalized.toUpperCase();
   return withOrder()
-    .where((p) => or(p.reference.eq(refOrId), p.id.eq(refOrId)))
+    .where((p) =>
+      or(
+        p.reference.eq(normalized),
+        p.reference.eq(upperRef),
+        p.id.eq(normalized),
+      ),
+    )
     .first();
 }
 

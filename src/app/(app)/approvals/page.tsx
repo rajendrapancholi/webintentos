@@ -13,7 +13,6 @@ import { getRole } from '@/lib/session';
 import { listWorkflows } from '@/services/workflows.service';
 
 export const metadata: Metadata = { title: 'Approvals' };
-export const dynamic = 'force-dynamic';
 
 export default async function ApprovalsPage() {
   const [role, pending] = await Promise.all([

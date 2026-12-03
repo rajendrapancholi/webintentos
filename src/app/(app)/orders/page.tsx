@@ -24,7 +24,6 @@ import { first, type SearchParams } from '@/lib/params';
 import { listOrders } from '@/services/orders.service';
 
 export const metadata: Metadata = { title: 'Orders' };
-export const dynamic = 'force-dynamic';
 
 // State URL : ?from=2026-10-01&to=2026-10-31&status=PAID
 export default async function OrdersPage({

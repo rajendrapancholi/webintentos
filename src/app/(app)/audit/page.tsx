@@ -23,7 +23,6 @@ import { listWorkflows } from '@/services/workflows.service';
 import { WORKFLOW_STATUSES } from '@/types/db';
 
 export const metadata: Metadata = { title: 'Audit trail' };
-export const dynamic = 'force-dynamic';
 
 // State URL mein: ?status=FAILED
 export default async function AuditPage({

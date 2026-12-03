@@ -12,15 +12,14 @@ import { formatDateTime, formatInr } from '@/lib/format';
 import { getPayment } from '@/services/payments.service';
 
 export const metadata: Metadata = { title: 'Payment' };
-export const dynamic = 'force-dynamic';
 
 export default async function PaymentPage({
   params,
 }: {
-  params: Promise<{ reference: string }>;
+  params: Promise<{ id: string }>;
 }) {
-  const { reference } = await params;
-  const payment = await getPayment(reference);
+  const { id } = await params;
+  const payment = await getPayment(id);
   if (!payment) notFound();
 
   const rows: [string, React.ReactNode][] = [

@@ -18,7 +18,6 @@ import { parseIds, type SearchParams } from '@/lib/params';
 import { compareProducts } from '@/services/products.service';
 
 export const metadata: Metadata = { title: 'Compare products' };
-export const dynamic = 'force-dynamic';
 
 // State URL: ?ids=a&ids=b&ids=c
 export default async function ComparePage({

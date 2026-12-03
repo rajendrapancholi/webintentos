@@ -13,29 +13,35 @@ export interface LlmConfig {
   timeoutMs: number;
 }
 
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_ANTHROPIC_MODEL = 'claude-haiku-5-5';
+
 /** LLM runs only when LLM_ENABLED=true and an API key is provided. Otherwise, `reason` explains why it didn't run. */
 export function loadLlmConfig(
   env: Record<string, string | undefined> = process.env,
 ): { config: LlmConfig | null; reason?: string } {
-  if (env.LLM_ENABLED !== 'true')
+  if (env.LLM_ENABLED !== 'true') {
     return { config: null, reason: 'LLM_ENABLED is not true' };
-  if (!env.LLM_API_KEY)
+  }
+  if (!env.LLM_API_KEY) {
     return { config: null, reason: 'LLM_API_KEY is missing' };
+  }
+
   const provider = env.LLM_PROVIDER === 'gemini' ? 'gemini' : 'anthropic';
   const model =
-    env.LLM_MODEL ??
-    (provider === 'anthropic' ? 'claude-haiku-5-5' : undefined);
-  if (!model)
-    return {
-      config: null,
-      reason: 'LLM_MODEL is required for the gemini provider',
-    };
+    env.LLM_MODEL?.trim() ||
+    (provider === 'gemini' ? DEFAULT_GEMINI_MODEL : DEFAULT_ANTHROPIC_MODEL);
+
+  const parsedTimeout = Number(env.LLM_TIMEOUT_MS ?? 8000);
+  const timeoutMs =
+    Number.isFinite(parsedTimeout) && parsedTimeout > 0 ? parsedTimeout : 8000;
+
   return {
     config: {
       provider,
       apiKey: env.LLM_API_KEY,
       model,
-      timeoutMs: Number(env.LLM_TIMEOUT_MS ?? 8000),
+      timeoutMs,
     },
   };
 }
@@ -56,24 +62,34 @@ export const llmOutputSchema = z.object({
     status: z.string().max(40).optional(),
   }),
 });
-type LlmOutput = z.infer<typeof llmOutputSchema>;
+export type LlmOutput = z.infer<typeof llmOutputSchema>;
 
 /** Validates strings returned by the LLM and converts them into Mentions, silently discarding any malformed entries. */
 function toMentions(raw: LlmOutput['mentions'], now: Date): Mentions {
   const m: Mentions = {};
-  if (raw.productNames?.length)
-    m.productNames = raw.productNames.map((n) => n.trim()).filter(Boolean);
+
+  if (raw.productNames?.length) {
+    const cleaned = raw.productNames.map((n) => n.trim()).filter(Boolean);
+    if (cleaned.length) m.productNames = cleaned;
+  }
+
   if (raw.refersToSelection) m.refersToSelection = true;
   if (raw.refersToOpenPayment) m.refersToOpenPayment = true;
 
   const pay = raw.paymentRef?.match(/PAY[\s-]*(\d+)/i);
   if (pay) m.paymentRef = `PAY-${pay[1]}`;
+
   const ord = raw.orderNumber?.match(/ORD[\s-]*(\d+)/i);
   if (ord) m.orderNumber = `ORD-${ord[1]}`;
-  if (raw.amountRupees) m.amountPaise = Math.round(raw.amountRupees * 100);
+
+  if (typeof raw.amountRupees === 'number' && raw.amountRupees > 0) {
+    m.amountPaise = Math.round(raw.amountRupees * 100);
+  }
 
   const status = raw.status?.toLowerCase().trim();
-  if (status && KNOWN_STATUS_WORDS.includes(status)) m.status = status;
+  if (status && KNOWN_STATUS_WORDS.includes(status)) {
+    m.status = status;
+  }
 
   if (raw.datePhrase) {
     const d = parseDatePhrase(raw.datePhrase, now); // Code resolves the date, not the LLM
@@ -81,6 +97,7 @@ function toMentions(raw: LlmOutput['mentions'], now: Date): Mentions {
     if (d.type === 'vague') m.vagueRange = d.phrase;
     if (d.type === 'none') m.vagueRange = raw.datePhrase;
   }
+
   return m;
 }
 
@@ -89,6 +106,15 @@ function jsonSchema() {
     llmOutputSchema,
   ) as Record<string, unknown>;
   return schema;
+}
+
+function parseJsonLoose(rawText: string): unknown {
+  const trimmed = rawText.trim();
+  const unfenced = trimmed
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  return JSON.parse(unfenced);
 }
 
 async function callAnthropic(
@@ -118,11 +144,12 @@ async function callAnthropic(
           input_schema: jsonSchema(),
         },
       ],
-      tool_choice: { type: 'tool', name: TOOL_NAME }, // Enforces structured output
+      tool_choice: { type: 'tool', name: TOOL_NAME },
       messages: [{ role: 'user', content: text }],
     }),
   });
   if (!res.ok) throw new Error(`Anthropic API returned ${res.status}`);
+
   const data = (await res.json()) as {
     content?: { type: string; input?: unknown }[];
   };
@@ -138,38 +165,53 @@ async function callGemini(
   f: typeof fetch,
   signal: AbortSignal,
 ): Promise<unknown> {
-  const res = await f(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`,
-    {
-      method: 'POST',
-      signal,
-      headers: {
-        'content-type': 'application/json',
-        'x-goog-api-key': cfg.apiKey,
-      },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [
-            {
-              text: `${system}\n\nReply with JSON only, matching this JSON Schema:\n${JSON.stringify(jsonSchema())}`,
-            },
-          ],
-        },
-        contents: [{ role: 'user', parts: [{ text }] }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          temperature: 0,
-        },
-      }),
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`;
+
+  const res = await f(endpoint, {
+    method: 'POST',
+    signal,
+    headers: {
+      'content-type': 'application/json',
+      'x-goog-api-key': cfg.apiKey,
     },
-  );
-  if (!res.ok) throw new Error(`Gemini API returned ${res.status}`);
+    body: JSON.stringify({
+      systemInstruction: {
+        parts: [
+          {
+            text: `${system}\n\nReturn ONLY a valid JSON object matching this schema:\n${JSON.stringify(jsonSchema())}`,
+          },
+        ],
+      },
+      contents: [{ role: 'user', parts: [{ text }] }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        temperature: 0,
+      },
+    }),
+  });
+
+  if (!res.ok) {
+    const errBody = await res.text().catch(() => '');
+    throw new Error(
+      `Gemini API returned ${res.status}${errBody ? `: ${errBody.slice(0, 200)}` : ''}`,
+    );
+  }
+
   const data = (await res.json()) as {
-    candidates?: { content?: { parts?: { text?: string }[] } }[];
+    candidates?: {
+      content?: { parts?: { text?: string }[] };
+      finishReason?: string;
+    }[];
   };
+
   const out = data.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!out) throw new Error('The model returned no text');
-  return JSON.parse(out);
+  if (!out) {
+    throw new Error(
+      `The model returned no text (finishReason: ${data.candidates?.[0]?.finishReason ?? 'unknown'})`,
+    );
+  }
+
+  return parseJsonLoose(out);
 }
 
 /**
@@ -194,8 +236,9 @@ export async function extractWithLlm(
         : await callGemini(text, system, cfg, f, controller.signal);
 
     const parsed = llmOutputSchema.safeParse(raw);
-    if (!parsed.success)
+    if (!parsed.success) {
       throw new Error("The model's answer did not match the expected format");
+    }
 
     return {
       kind: parsed.data.kind === 'unsupported' ? null : parsed.data.kind,
@@ -204,8 +247,9 @@ export async function extractWithLlm(
       source: 'llm',
     };
   } catch (e) {
-    if (e instanceof Error && e.name === 'AbortError')
+    if (e instanceof Error && e.name === 'AbortError') {
       throw new Error(`The AI request timed out after ${cfg.timeoutMs} ms`);
+    }
     throw e;
   } finally {
     clearTimeout(timer);

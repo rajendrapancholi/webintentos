@@ -31,7 +31,6 @@ import {
 import { saveReportAction } from './actions';
 
 export const metadata: Metadata = { title: 'Reports' };
-export const dynamic = 'force-dynamic';
 
 function DailyBars({ data }: { data: SalesSummary['byDay'] }) {
   const max = Math.max(...data.map((d) => d.revenuePaise), 1);

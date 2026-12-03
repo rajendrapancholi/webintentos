@@ -19,7 +19,6 @@ import { first, parseIds, type SearchParams } from '@/lib/params';
 import { listCategories, listProducts } from '@/services/products.service';
 
 export const metadata: Metadata = { title: 'Products' };
-export const dynamic = 'force-dynamic';
 
 export default async function ProductsPage({
   searchParams,

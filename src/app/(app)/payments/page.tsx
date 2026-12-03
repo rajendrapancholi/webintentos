@@ -14,12 +14,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatDateTime, formatInr } from "@/lib/format";
 import { first, type SearchParams } from "@/lib/params";
 import { listPayments } from "@/services/payments.service";
+import { connection } from 'next/server';
 
 export const metadata: Metadata = { title: "Payments" };
-export const dynamic = "force-dynamic";
 
 // State URL: ?status=FAILED
 export default async function PaymentsPage({ searchParams }: { searchParams: SearchParams }) {
+  await connection();
   const sp = await searchParams;
   const status = PAYMENT_STATUSES.find((s) => s === first(sp.status));
   const payments = await listPayments({ status });

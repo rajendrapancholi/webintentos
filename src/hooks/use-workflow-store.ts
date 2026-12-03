@@ -152,7 +152,6 @@ export const useWorkflowStore = create<PanelState>()((set, get) => {
     }
     set((s) => ({ run: reduceEvent(s.run, ev) }));
 
-    // Data badla hai to ab khuli hui page ko dobara fetch karao
     if (ev.type === 'step.verified') {
       if (get().run.steps.find((s) => s.index === ev.index)?.mutates)
         handlers.refresh();
@@ -165,7 +164,6 @@ export const useWorkflowStore = create<PanelState>()((set, get) => {
       handlers.refresh();
   };
 
-  /** Run / undo ka SSE stream padhta hai. Beech mein connection toote to server par workflow chalta rehta hai, isliye DB se sync karte hain. */
   const stream = async (url: string) => {
     localRunActive = true;
     set({
