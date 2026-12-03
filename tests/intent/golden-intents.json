@@ -1,0 +1,113 @@
+[
+  {
+    "text": "Compare Nimbus Air, Aster 14 and Vertex Studio",
+    "kind": "compare_products",
+    "mentions": { "productNames": ["Nimbus Air", "Aster 14", "Vertex Studio"] }
+  },
+  {
+    "text": "I need to compare these three products",
+    "kind": "compare_products",
+    "mentions": { "refersToSelection": true }
+  },
+  {
+    "text": "compare the aster 14 with the nimbus air",
+    "kind": "compare_products",
+    "mentions": { "productNames": ["aster 14", "nimbus air"] }
+  },
+  {
+    "text": "Echo Beat ANC vs Pulse Studio",
+    "kind": "compare_products",
+    "mentions": { "productNames": ["Echo Beat ANC", "Pulse Studio"] }
+  },
+  {
+    "text": "Which one is better, Pulse Go or Echo Beat Lite?",
+    "kind": "compare_products",
+    "mentions": { "productNames": ["Pulse Go", "Echo Beat Lite"] }
+  },
+  { "text": "In dono ko compare karo", "kind": "compare_products" },
+
+  {
+    "text": "Find why this payment failed",
+    "kind": "explain_payment_failure",
+    "mentions": { "refersToOpenPayment": true }
+  },
+  {
+    "text": "why did PAY-1042 fail?",
+    "kind": "explain_payment_failure",
+    "mentions": { "paymentRef": "PAY-1042" }
+  },
+  {
+    "text": "What went wrong with payment 1042",
+    "kind": "explain_payment_failure",
+    "mentions": { "paymentRef": "PAY-1042" }
+  },
+  { "text": "payment fail kyun hua", "kind": "explain_payment_failure" },
+  {
+    "text": "investigate the failed payment",
+    "kind": "explain_payment_failure"
+  },
+
+  {
+    "text": "Prepare a report using last month's data",
+    "kind": "prepare_report"
+  },
+  { "text": "Export sales for October as CSV", "kind": "prepare_report" },
+  {
+    "text": "generate a revenue report for the last 30 days",
+    "kind": "prepare_report"
+  },
+  { "text": "monthly report banao", "kind": "prepare_report" },
+
+  {
+    "text": "Refund PAY-1044",
+    "kind": "refund_payment",
+    "mentions": { "paymentRef": "PAY-1044" }
+  },
+  {
+    "text": "refund ₹500 for payment 1044",
+    "kind": "refund_payment",
+    "mentions": { "paymentRef": "PAY-1044", "amountPaise": 50000 }
+  },
+  {
+    "text": "please refund this payment",
+    "kind": "refund_payment",
+    "mentions": { "refersToOpenPayment": true }
+  },
+  {
+    "text": "Cancel order ORD-2044",
+    "kind": "cancel_order",
+    "mentions": { "orderNumber": "ORD-2044" }
+  },
+  {
+    "text": "Cancel ORD-2044 and refund it",
+    "kind": "cancel_and_refund",
+    "mentions": { "orderNumber": "ORD-2044" }
+  },
+
+  {
+    "text": "Show failed payments",
+    "kind": "show_payments",
+    "mentions": { "status": "failed" }
+  },
+  {
+    "text": "show me refunded payments",
+    "kind": "show_payments",
+    "mentions": { "status": "refunded" }
+  },
+  {
+    "text": "Show cancelled orders",
+    "kind": "show_orders",
+    "mentions": { "status": "cancelled" }
+  },
+  { "text": "orders from last month", "kind": "show_orders" },
+  {
+    "text": "open orders with failed payments from October",
+    "kind": "show_orders",
+    "mentions": { "status": "failed" }
+  },
+
+  { "text": "hello", "kind": null },
+  { "text": "what's the weather in Riga", "kind": null },
+  { "text": "delete all the data", "kind": null },
+  { "text": "go to products", "kind": null }
+]
