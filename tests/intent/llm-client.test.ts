@@ -54,7 +54,7 @@ describe('loadLlmConfig', () => {
     );
   });
 
-  it('defaults to anthropic with a model; gemini needs an explicit model', () => {
+  it('defaults to anthropic with a model and supports gemini with default or explicit model', () => {
     expect(
       loadLlmConfig({ LLM_ENABLED: 'true', LLM_API_KEY: 'k' }).config,
     ).toMatchObject({ provider: 'anthropic', model: 'claude-haiku-5-5' });
@@ -63,16 +63,16 @@ describe('loadLlmConfig', () => {
         LLM_ENABLED: 'true',
         LLM_API_KEY: 'k',
         LLM_PROVIDER: 'gemini',
-      }).reason,
-    ).toContain('LLM_MODEL');
+      }).config,
+    ).toMatchObject({ provider: 'gemini', model: 'gemini-3.5-flash-lite' });
     expect(
       loadLlmConfig({
         LLM_ENABLED: 'true',
         LLM_API_KEY: 'k',
         LLM_PROVIDER: 'gemini',
         LLM_MODEL: 'm',
-      }).config?.provider,
-    ).toBe('gemini');
+      }).config,
+    ).toMatchObject({ provider: 'gemini', model: 'm' });
   });
 });
 
