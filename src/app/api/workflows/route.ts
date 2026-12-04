@@ -1,7 +1,7 @@
 import { listWorkflows } from '@/services/workflows.service';
 import { WORKFLOW_STATUSES } from '@/types/db';
 
-// ?status=AWAITING_APPROVAL (admin ka approvals inbox) &limit=20
+// ?status=AWAITING_APPROVAL (admin's approvals inbox) &limit=20
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
   const status = WORKFLOW_STATUSES.find((s) => s === sp.get('status'));

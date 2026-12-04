@@ -11,7 +11,7 @@ import { getActor } from '@/lib/session';
 const bodySchema = z.object({
   text: z.string().max(2000),
   currentUrl: z.string().max(2000).optional(),
-  // Clarification ke jawab: { paymentRef: "PAY-1042", "product:Echo Beat": "<id>" }
+  // Clarification: { paymentRef: "PAY-1042", "product:Echo Beat": "<id>" }
   answers: z.record(z.string(), z.unknown()).optional(),
 });
 
@@ -27,7 +27,6 @@ export async function POST(req: Request) {
     );
   }
 
-  // Sirf same-site path (query ke saath) maana jaata hai
   const currentUrl = body.data.currentUrl?.startsWith('/')
     ? body.data.currentUrl
     : '/dashboard';

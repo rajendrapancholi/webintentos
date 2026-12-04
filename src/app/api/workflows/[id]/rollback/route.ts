@@ -4,7 +4,7 @@ import { sseResponse } from '@/lib/sse';
 
 export const maxDuration = 60;
 
-/** Completed workflow ko undo karta hai (sirf admin). Events SSE se stream hote hain. */
+/** Undoes a completed workflow (admin only). Streams events via SSE. */
 export async function POST(
   _req: Request,
   ctx: { params: Promise<{ id: string }> },
