@@ -66,20 +66,12 @@ describe.skipIf(!hasDb)('actions against the real database', () => {
 
   describe('products', () => {
     it('select and compare verify that the products exist', async () => {
-      const { product } = db as unknown as {
-        product: {
-          findMany: (args: {
-            where: { category: string };
-            take: number;
-          }) => Promise<{ id: string }[]>;
-        };
-      };
-      const ids = (
-        await product.findMany({
-          where: { category: 'Laptops' },
-          take: 3,
-        })
-      ).map((p) => p.id);
+      const rows = await db.orm.public.Product.where((p) =>
+        p.category.eq('Laptops'),
+      )
+        .limit(3)
+        .all();
+      const ids = rows.map((p) => p.id);
       expect((await exec('products.select', { ids })).verify.ok).toBe(true);
       const cmp = await exec('products.compare', { ids });
       expect(cmp.verify.ok).toBe(true);
