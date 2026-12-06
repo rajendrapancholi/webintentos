@@ -54,6 +54,7 @@ flowchart LR
   I --> L
   K --> L
 ```
+![Workflow](docs/arch-and-workflow-webintentos.png)
 
 More detail in [`docs/architecture.md`](docs/architecture.md).
 
